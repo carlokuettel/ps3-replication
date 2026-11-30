@@ -4,7 +4,7 @@ Replication package for **Problem Set 3, Empirical Methods (UZH, HS 2026)**.
 
 > Frydman, Carola, and Eric Hilt. 2017. "Investment Banks as Corporate Monitors in the Early Twentieth Century United States." *American Economic Review* 107 (7): 1938–70. https://doi.org/10.1257/aer.20150143
 
-Group: Carlo Küttel, Naim Hug, Sven Volpez, Livio Bachmann
+Group: Carlo Küttel, Naim Hug, Sven Volpez
 
 ## How to run
 

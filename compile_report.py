@@ -4,8 +4,7 @@ Usage (from the ps3-replication folder):
     python compile_report.py
 
 Runs pdflatex twice (so that table/figure references are correct), removes the
-LaTeX helper files and, if LIVIO_ID is filled in below, saves a copy of the PDF
-with the OLAT file name.
+LaTeX helper files and saves a copy of the PDF with the OLAT file name.
 
 Requires a LaTeX distribution with pdflatex (e.g. MiKTeX). Run the notebook
 (replication.ipynb, "Run All") first, so that all tables and figures exist.
@@ -15,8 +14,6 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-
-LIVIO_ID = ""  # e.g. "21123456" -> then a copy with the OLAT file name is created
 
 STUDENT_IDS = ["21714316", "21735634", "14923148"]
 
@@ -50,10 +47,9 @@ def main():
     pdf = REPORT_DIR / "report.pdf"
     print(f"Done: {pdf}")
 
-    if LIVIO_ID:
-        olat_name = "_".join(STUDENT_IDS + [LIVIO_ID]) + "_PS3.pdf"
-        shutil.copy(pdf, REPORT_DIR / olat_name)
-        print(f"Copy for OLAT: {REPORT_DIR / olat_name}")
+    olat_name = "_".join(STUDENT_IDS) + "_PS3.pdf"
+    pdf.replace(REPORT_DIR / olat_name)
+    print(f"Copy for OLAT: {REPORT_DIR / olat_name}")
 
 
 if __name__ == "__main__":
