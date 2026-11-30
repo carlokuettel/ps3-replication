@@ -10,12 +10,12 @@ Group: Carlo Küttel, Naim Hug, Sven Volpez, Livio Bachmann
 
 ```bash
 pip install -r requirements.txt
-jupyter notebook replication.ipynb   # then "Run All"
+jupyter lab replication.ipynb   # then "Run All"
 ```
 
-`replication.ipynb` is the only script. Run it from top to bottom: it loads the data, estimates all regressions and writes every table and figure used in the report to `output/` (about 1–2 minutes). The report (`report/report.tex`) reads the tables and figures directly from `output/`.
+`replication.ipynb` is the only script. Run it from top to bottom: it loads the data, estimates all regressions and writes every table and figure used in the report to `output/` (about 1–2 minutes). The LaTeX tables (`.tex`) in `output/tables/` and the figures in `output/figures/` are included directly in our report, which is submitted separately.
 
-Software: Python 3 with numpy, pandas, statsmodels and matplotlib (see `requirements.txt`).
+Software: Python 3 with numpy 1.26.4, pandas 2.2.2, statsmodels 0.14.2 and matplotlib 3.9.1; JupyterLab 4.6.4 to run the notebook (see `requirements.txt`).
 
 ## Folder structure
 
@@ -28,8 +28,6 @@ Software: Python 3 with numpy, pandas, statsmodels and matplotlib (see `requirem
 ├── output/
 │   ├── tables/           # CSV tables and LaTeX tables (.tex) used in the report
 │   └── figures/          # PNG figures used in the report
-├── report/
-│   └── report.tex        # replication report (LaTeX)
 ├── requirements.txt
 └── README.md
 ```
