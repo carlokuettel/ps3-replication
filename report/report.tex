@@ -1,0 +1,344 @@
+% ---------------------------------------------------------------------------
+% Problem Set 3: Replication Report, Empirical Methods (HS 2026)
+% ---------------------------------------------------------------------------
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{microtype}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[font=small,labelfont=bf,skip=6pt]{caption}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../output/figures/}}
+\newcommand{\tabledir}{../output/tables}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{booktabs}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+% --- Helpers for the worksheets --------------------------------------------
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\fillrow}{\rule[-0.35cm]{0pt}{0.85cm}}  % leaves room to write in a row
+\newcommand{\rowline}{\arrayrulecolor{black!25}\hline\arrayrulecolor{black}}
+\renewcommand{\arraystretch}{1.25}
+
+% --- Table notes -----------------------------------------------------------
+\newcommand{\tablenotes}[1]{\par\vspace{4pt}{\footnotesize\textit{Notes:} #1\par}}
+
+\title{Replication of Frydman and Hilt (2017):\\{} Investment Banks as Corporate Monitors\\in the Early Twentieth Century United States}
+\author{Carlo Küttel (21-714-316) \and Naim Hug (21-735-634) \and Sven Volpez (14-923-148) \and Livio Bachmann ([ID])}
+\date{Empirical Methods, HS 2026 -- Problem Set 3}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\textbf{Replication package:} \url{https://github.com/carlokuettel/ps3-replication}\\[2pt]
+Run \texttt{replication.ipynb} from top to bottom to reproduce all tables and figures of this report. See the README for the data sources and the folder structure.
+\end{center}
+
+% ===========================================================================
+\section{Introduction}
+% ===========================================================================
+
+In the early twentieth century, investment bankers often sat on the boards of the firms whose securities they sold. \cite{paper} ask whether these bankers helped firms by monitoring management or hurt them by extracting rents. To answer this, they use Section~10 of the Clayton Act of 1914. The rule only came into force in 1921. From then on, a railroad could no longer get underwriting services from a bank that sat on its board, and many bankers left the boards of their railroad clients.
+
+The authors compare railroads that relied heavily on their board bankers in 1913 with railroads that did not. They use a difference-in-differences design with firm and year fixed effects. After 1920, the strongly tied railroads had a lower Tobin's $q$, lower investment and lower leverage. Their interest rate went up. Industrials and utilities were not covered by the law and show no such change. The authors read this as evidence that bankers on boards added value as monitors.
+
+We replicate the main table exactly in Python. The pre-trend tests mostly support the design. But the effect on $q$ disappears when we drop the authors' differential trend. We think the biggest open question is whether other events in 1920 hit the tied railroads differently. In our extension we split the treatment into groups. The effects come almost entirely from the 20 railroads whose debt was (almost) entirely underwritten by their board bankers. Dropping single railroads does not change this.
+
+% ===========================================================================
+\section{Data and Methodology}
+% ===========================================================================
+
+\subsection{Data}
+
+We use three files from the authors' replication package \cite{package}. The first has accounting data for NYSE-listed railroads from 1905 to 1929. The second has data on boards and underwriting relationships, and we merge the two by firm and year. The third covers 84 industrials and utilities, which we need for the falsification test. The railroad panel is unbalanced. 61 railroads are observed from 1905 and others enter later, for example after they were listed. In a typical year we observe 71 to 75 railroads.
+
+We use the same four outcomes as the authors: Tobin's $q$, the investment rate, the average interest rate on debt and book leverage. For $q$ and the interest rate, the two views make opposite predictions. If bankers were monitors, losing them should lower $q$ and raise the interest rate. If they extracted rents, it should go the other way. For investment and leverage, both views predict a decline. So we pay most attention to $q$ and the interest rate.
+
+The treatment is the share of a railroad's debt, issued up to 1913, that banks on its 1913 board underwrote. It is one number per railroad and does not change over time. The authors fix it in 1913 because firms could adjust their ties once the law was on the table. When we plotted the share, we were surprised how close to binary it is (Figure~\ref{fig:hist} in Appendix~\ref{app:add}). 44\% of the railroads have a share of zero and 28\% have a share of at least 0.9. The paper also uses a dummy for ``high board underwriting'', defined as the top quartile of the share. In our data these are exactly the 20 railroads with a share of at least 0.9. That is 28\% and not 25\% of the firms, because many railroads sit at a share of one. The main regressions use the continuous share, and the dummy is used in the balance table and the event study.
+
+Table~\ref{tab:balance} compares the two groups in 1913. The tied railroads were clearly larger, with about 1,500 more miles of track. They also paid about 80 basis points less on their debt and were somewhat more levered. Profitability, $q$ and investment do not differ. We think this is selection: the big railroads were the ones with close ties to their bankers. The lower interest rate could come from monitoring. But big firms also borrow more cheaply, so the table cannot separate the two.
+
+Level differences like these are not a problem for the design, since the firm fixed effects absorb them. The authors also find no different trends between the groups from 1905 to 1912. It becomes a problem if large, levered railroads would have developed differently after 1920 anyway. One reason could be the end of federal control of the railroads in 1920, which we come back to in Section~\ref{sec:crit}.
+
+\subsection{Empirical strategy}
+
+Following the paper, we estimate
+\begin{equation}\label{eq:main}
+  y_{it} = \alpha_i + \gamma_t + \theta_1 \,(\text{share}_i \times \text{post1920}_t) + \theta_2 \,(\text{share}_i \times \text{trend}_t) + \beta' X_{it} + \varepsilon_{it}.
+\end{equation}
+Here $\text{post1920}_t$ is one for 1921 to 1929, when Section~10 was in force, and $\text{trend}_t$ is a linear time trend. The firm fixed effects $\alpha_i$ take out everything about a railroad that does not change over time. The year fixed effects $\gamma_t$ take out shocks that hit all railroads in the same year. So $\theta_1$ only uses within variation: how a railroad's outcome changes after 1920, compared with railroads that had a lower share.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Railroad characteristics in 1913: high board underwriting vs.\ other railroads}
+  \label{tab:balance}
+  \small
+  \input{\tabledir/table2_balance.tex}
+
+  \tablenotes{Means in 1913 for railroads in the top quartile of the 1913 board underwriting share (high board underwriting) and for all other railroads. The difference is estimated from a regression of each variable on a high board underwriting dummy; robust standard errors in parentheses. *** $p<0.01$, ** $p<0.05$, * $p<0.1$. Replicates columns 1--3 of Table~2 in \cite{paper}.}
+\end{table}
+
+$\theta_1$ is the coefficient we care about. It is the change after 1920 for a railroad with a share of one, compared with a share of zero. $\theta_2$ lets tied and untied railroads follow different linear trends, so $\theta_1$ measures a break from that trend after 1920. $X_{it}$ contains the log of lagged assets and an outcome-specific control from the authors. We cluster standard errors by firm, because the outcomes of one railroad are correlated over time. The key assumption is parallel trends. Without Section~10, the gap between tied and untied railroads would have kept following its linear trend after 1920. In terms of the course, the error must be uncorrelated with the treatment once the fixed effects and the trend are taken out.
+
+% ===========================================================================
+\section{Main Result}
+% ===========================================================================
+
+\subsection{Replication}
+
+We replicate all eight columns of Table~4 in the paper (Table~\ref{tab:main}), columns 1 to 3 of their Table~2 and the coefficients behind their Figure~3. Our coefficients, standard errors and numbers of observations are the same as in the paper. We expected small differences from switching from Stata to Python, but there are none. The reason is that we start from the authors' cleaned data and use the same sample and specification. The small-sample correction for clustered standard errors in \texttt{statsmodels} also matches the one in Stata (Worksheet~A.3).
+
+\subsection{Interpretation}
+
+Take a railroad whose debt was fully underwritten by its board bankers in 1913. Compared with an untied railroad, and controlling for firm and year fixed effects, size and the trend, its investment rate fell by 2.2 percentage points after 1920. Its leverage fell by 4.5 percentage points and its interest rate rose by 0.5 percentage points. Its $q$ fell by 0.044.
+
+The authors evaluate these effects at the mean share of 0.41. At that share, investment falls by 0.9 percentage points. That is 28\% of the 1920 mean, which we find large (Table~\ref{tab:mag} in Appendix~\ref{app:add}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Effect of Section 10 on firm outcomes (replication of Table 4)}
+  \label{tab:main}
+  \resizebox{\textwidth}{!}{\input{\tabledir/table4.tex}}
+
+  \tablenotes{Estimates of equation~\eqref{eq:main} using firm-level panel data from 1905--1929. Columns 1--4: NYSE-listed railroads, which were subject to Section~10. Columns 5--8: NYSE-listed industrials and utilities, which were not (falsification test). Share 1913 is the share of a firm's debt underwritten up to 1913 by banks represented on its board in 1913; post-1920 is a dummy for 1921--1929. All regressions include firm and year fixed effects and the outcome-specific controls of the authors (surplus for $q$, interest payments for the interest rate, bonded debt for leverage). Standard errors clustered by firm in parentheses. *** $p<0.01$, ** $p<0.05$, * $p<0.1$.}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \caption{Annual differences: high board underwriting vs.\ other railroads (replication of Figure 3)}
+  \label{fig:main}
+  \includegraphics[width=\textwidth]{figure3_event_study.png}
+
+  \tablenotes{Estimates of $\phi_t$ from $y_{it} = \alpha_i + \gamma_t + \delta \log(\text{assets}_{t-1}) + \sum_{t \neq 1905} \phi_t\, \text{HighBoardUnderwriting}_i \times \text{Year}_t + \varepsilon_{it}$, relative to 1905, with the authors' outcome-specific controls. Shaded areas are 95\% confidence intervals based on standard errors clustered by firm (not shown in the original paper). Dashed lines mark the passage of the Clayton Act (1914) and the implementation of Section~10 (1921).}
+\end{figure}
+
+The other three effects are about 2\% to 5\% of their 1920 means. For industrials and utilities, none of the four coefficients is significant. This shows that the result is not driven by a general change in investment banking during the 1920s.
+
+Figure~\ref{fig:main} shows the timing. Relative to 1905, the $q$ of the tied railroads declines after 1921. Their interest rate is lower before 1914 and higher from about 1923. We added 95\% confidence intervals, which the paper does not show. For $q$, investment and leverage, no single year is significantly different from 1905. So the evidence comes from pooling all post-1920 years in Table~\ref{tab:main}.
+
+All four signs fit the monitoring view. For us the important ones are $q$ and the interest rate, because only these two separate monitoring from rent seeking.
+
+% ===========================================================================
+\section{Critical Evaluation}\label{sec:crit}
+% ===========================================================================
+
+\subsection{Threats to internal validity}
+
+The design rests on parallel trends. Without Section~10, the gap between tied and untied railroads should have kept following its linear trend after 1920. We first tested the years before the law. In the event study, an $F$-test cannot reject that the coefficients for 1906 to 1913 are jointly zero, for any outcome (Table~\ref{tab:tests}). Table~\ref{tab:main} uses the continuous share, so we repeated the test with the share interacted with year dummies. Again the joint test does not reject.
+
+Leverage looked different when we went through the single coefficients. All eight pre-period coefficients are positive and significant, and they rise slowly from 0.060 in 1906 to 0.085 in 1913. Most of the gap is already there in 1906. Since only 61 railroads are observed in 1905, this could partly reflect the changing sample. Still, the leverage result depends on $\theta_2$ extending the pre-period pattern correctly into the 1920s. A placebo reform in 1910, estimated on 1905 to 1913 only, shows no effect at the 5\% level.
+
+We think the strongest threat is one the pre-tests cannot see. In 1920 the railroads came back from federal control, and the Transportation Act was passed. The tied railroads were larger and more levered (Table~\ref{tab:balance}). If these events hit large, levered railroads differently, the effect ends up in $\theta_1$. This is omitted variable bias from a time-varying factor. Firm fixed effects only remove constant differences and year fixed effects only remove common shocks, so neither helps here. The falsification test does not help either, because these events only concerned railroads.
+
+Two further points would bias $\theta_1$ towards zero. Railroads could adjust their ties between 1914 and 1921, and those years count as the pre-period. The 1913 share also measures exposure to the law, not whether a banker really left. Both push $\theta_1$ towards zero. We are less sure about the standard errors. With 71 railroads and only about 20 strongly tied ones, clustered standard errors can be too small.
+
+\subsection{Overall assessment}
+
+We find the natural experiment credible. The treatment is measured before the law and the falsification group shows no effect. Together with the pre-trend tests, this makes us believe the direction of the effects. We are less sure about their size. The law came into force in the same year that federal control ended, and the results for $q$ and leverage depend on the trend term. Of the four outcomes, the interest rate holds up best in our checks.
+
+% ===========================================================================
+\section{Extension and Robustness}\label{sec:ext}
+% ===========================================================================
+
+\subsection{Extension}
+
+Two things in our replication made us look further. The first was the shape of the treatment. The share is almost binary, but the paper assumes that the effect grows linearly with it. So our main extension drops linearity. We replace the share with two dummies. ``Partial'' covers shares between 0 and 0.9 (20 railroads) and ``full'' covers shares of at least 0.9 (20 railroads). The 31 railroads with a share of zero are the reference group. Each dummy is interacted with the post-1920 indicator and with the trend, and everything else stays as in equation~\eqref{eq:main}. The authors already compare the high group with railroads that were not affected at all (their Table~5, panel~D). What is new here is the separate estimate for the partial group and the test of linearity.
+
+Panel~D of Table~\ref{tab:ext} shows that the effects sit in the full group. Compared with untied railroads, fully tied railroads cut investment by 2.2 and leverage by 5.1 percentage points after 1920. Their $q$ falls by 0.05. Their interest rate rises by 0.5 percentage points, but this is only significant at 10\%. For the partial group the effects are smaller and mostly not significant. For investment there is no effect at all, where a linear model would predict $-0.010$. We then tested whether the partial effect equals 0.46 times the full effect, with 0.46 being the mean share in the partial group. The test does not reject for any outcome, but with about 20 firms per group it has little power. We think the main result is mostly a comparison of 20 railroads that used only their board bankers with the rest.
+
+The second thing was the trend term. We wanted to know how much the results depend on it, so we dropped it (panel~B). The effect on $q$ then disappears. Investment and leverage get smaller and are only significant at 10\%, while the interest rate stays strongly significant. Since so few railroads carry the result, we also re-estimated equation~\eqref{eq:main} 71 times, each time without one railroad (panel~C and Figure~\ref{fig:loo}). The estimates stay in a narrow range and never change sign. All of them are significant at 10\%. At 5\%, a quarter of the estimates for $q$ and about 40\% of those for the interest rate are no longer significant.
+
+These checks use the paper's own data, so they cannot solve the 1920 problem from Section~\ref{sec:crit}. With more time, we would try other cut-offs for the groups and drop railroads tied to the same bank together. A wild cluster bootstrap would also give more reliable standard errors with this few clusters.
+
+\begin{table}[!htb]
+  \centering
+  \caption{Robustness of the main effect (railroads)}
+  \label{tab:ext}
+  \small
+  \input{\tabledir/table_extensions.tex}
+
+  \tablenotes{Coefficients on the treatment $\times$ post-1920 interaction. A: Table~\ref{tab:main}, columns 1--4. B (E1): without the differential trend. C (E4): smallest and largest $\theta_1$ and share of the 71 leave-one-railroad-out regressions with $p<0.05$. D (E6): share replaced by group dummies (partial: $0<$ share $<0.9$; full: share $\geq 0.9$; reference: share $=0$), each interacted with post-1920 and a trend. Controls, fixed effects and clustering as in Table~\ref{tab:main}. *** $p<0.01$, ** $p<0.05$, * $p<0.1$.}
+\end{table}
+
+\subsection{Ideal empirical strategy}
+
+The main weakness of the design is its timing. All tied railroads lost their bankers in 1921, when a lot else changed for railroads. Ideally, we would use banker departures that happen at random times. One example is the sudden death of a banker-director. The timing of a death should be unrelated to how the firm is doing. Deaths also happen in different years, so year fixed effects would remove shocks like those of 1920. We would estimate a staggered difference-in-differences model with firm and year fixed effects, where the treatment switches on after such a death.
+
+The death could also serve as an instrument for having a banker on the board. One concern is relevance, because the bank might simply send another partner to the board. We would need yearly board lists, the bank of each director, dates of death and the underwriters of each issue.
+
+% ===========================================================================
+\section{Conclusion}
+% ===========================================================================
+
+We could reproduce the paper's main results exactly from the authors' data. Our checks suggest that the effect comes mostly from about 20 railroads that relied fully on their board bankers. The interest-rate result is the most robust, and the effect on $q$ depends on the trend term. The paper still makes a useful point for today's rules on conflicts of interest. Removing a conflicted banker can also remove a source of information and monitoring. Before drawing that lesson, we would want to see the result in a design whose timing does not coincide with 1920.
+
+
+% ===========================================================================
+\begin{thebibliography}{0}
+% ===========================================================================
+\bibitem{paper} Frydman, C., \& Hilt, E. (2017). Investment Banks as Corporate Monitors in the Early Twentieth Century United States. \textit{American Economic Review}, 107(7), 1938--1970. \url{https://doi.org/10.1257/aer.20150143}
+
+\bibitem{package} Frydman, C., \& Hilt, E. (2017). Replication data for: Investment Banks as Corporate Monitors in the Early Twentieth Century United States. American Economic Association / Inter-university Consortium for Political and Social Research. \url{https://www.openicpsr.org/openicpsr/project/113038/version/V1/view}
+\end{thebibliography}
+
+% ===========================================================================
+\clearpage
+\appendix
+\section{Replication Worksheets}
+% ===========================================================================
+
+\subsection{The paper at a glance}
+
+
+{\renewcommand{\arraystretch}{1.4}%
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.36\textwidth}L@{}}
+\toprule
+Field & Entry \\
+\midrule
+Paper & Frydman and Hilt (2017), ``Investment Banks as Corporate Monitors in the Early Twentieth Century United States,'' \textit{American Economic Review}, 107(7), 1938--1970. DOI 10.1257/aer.20150143 \\
+Replication package & openICPSR project 113038: \url{https://www.openicpsr.org/openicpsr/project/113038/version/V1/view} \\
+Additional data sources & None \\
+Outcome ($Y$) & Tobin's $q$, investment rate, average interest rate, book leverage \\
+Treatment or variable of interest ($X$) & Share of debt underwritten up to 1913 by banks on the 1913 board $\times$ post-1920 \\
+Unit of observation & Firm-year (railroad-year) \\
+Setting and period & NYSE-listed US railroads, 1905--1929; Section~10 of the Clayton Act in force from 1921 \\
+Comparison & Railroads with strong vs.\ weak ties to underwriters on their board, before vs.\ after 1921; industrials and utilities as falsification group \\
+Main method & Panel data: difference-in-differences with firm and year fixed effects and a differential linear trend \\
+Result replicated & Table 4 (all columns), Table 2 (columns 1--3), Figure 3 \\
+Software and version & Python 3 (pandas, statsmodels, matplotlib) \\
+Code & \url{https://github.com/carlokuettel/ps3-replication}, \texttt{replication.ipynb} \\
+\bottomrule
+\end{tabularx}}
+
+\subsection{Key variables}
+
+{\renewcommand{\arraystretch}{1.4}%
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}
+  >{\raggedright\arraybackslash}p{0.25\textwidth}
+  >{\raggedright\arraybackslash}p{0.16\textwidth}
+  L@{}}
+\toprule
+Role & Name in paper & Name in dataset & Definition and unit \\
+\midrule
+Outcome ($Y$) & Tobin's $q$; investment rate; interest rate; leverage & \texttt{q},\newline \texttt{investment},\newline \texttt{intrate},\newline \texttt{bvlev} & Market/book value of assets; investment relative to capital; average interest rate on debt; book debt/assets (all ratios) \\
+Variable of interest ($X$) & Percent board underwriting 1913 $\times$ post-1920 (and $\times$ trend) & \texttt{\footnotesize pctundw13post20},\newline \texttt{\footnotesize pctundw13trend} & Share (0--1) of debt up to 1913 underwritten by banks on the 1913 board, times dummy for 1921--1929 (times linear trend) \\
+Instrument ($Z$), if IV & Not used in main specification (Table 6 uses the 1913 share as instrument for the 1920 share) & -- & -- \\
+Main controls ($W$) & log(lag assets); outcome-specific controls; firm and year FE & \texttt{lLassets},\newline \texttt{surplus3},\newline \texttt{interest3},\newline \texttt{bfdebt3} & Log of lagged total assets; controls as defined in the authors' online appendix \\
+\bottomrule
+\end{tabularx}}
+
+\medskip\noindent
+Sample: 1,084--1,552 observations depending on the outcome (railroads), 83 railroads, 25 years (1905--1929).
+
+\subsection{Reconciling differences}
+
+{\renewcommand{\arraystretch}{1.4}%
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.45\textwidth}L>{\raggedright\arraybackslash}p{0.15\textwidth}@{}}
+\toprule
+Possible source & What we checked & Effect on $\beta$ \\
+\midrule
+Data version & Authors' cleaned data from openICPSR; raw historical sources not rebuilt & None \\
+Sample restrictions and missing values & Listwise deletion per regression, as in the authors' code; identical $N$ in all columns & None \\
+Construction of variables (definitions, deflators, logs of zero) & Treatment and interaction variables taken from the data as provided & None \\
+Sample weights & Not used & -- \\
+Fixed effects and dropped singletons & Firm and year dummies via OLS (equivalent to Stata \texttt{areg}) & None \\
+Standard errors (clustering, small-sample corrections) & Clustered by firm; statsmodels applies the same small-sample correction as Stata & None (identical SEs) \\
+Software defaults (Stata, R, Python) & Python instead of Stata & None \\
+Other (specify) & 1920 means for industrials/utilities differ slightly (authors appear to use the estimation sample) & None on $\beta$ \\
+\bottomrule
+\end{tabularx}}
+
+\subsection{Threats to internal validity}
+
+{\renewcommand{\arraystretch}{1.4}%
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.18\textwidth}
+  L
+  >{\raggedright\arraybackslash}p{0.13\textwidth}
+  L
+  >{\raggedright\arraybackslash}p{0.14\textwidth}@{}}
+\toprule
+Threat & Potential mechanism in this paper & Direction of bias & Addressed by the authors & Convincing? \\
+\midrule
+Omitted variable(s) & End of federal control and Transportation Act (1920) may have hit large, levered (= treated) railroads differently & Depends on outcome; e.g.\ investment: negative (overstates effect) & Firm/year FE, controls, differential trend, falsification test with industrials & Partly \\
+Reverse causality & Better-run railroads may have chosen close ties with their underwriters & Unclear & Share fixed in 1913, before the law; firm FE & Mostly \\
+Measurement error & 1913 share measures exposure, not actual departure of bankers (intention-to-treat) & Towards zero & IV: 1913 share instruments 1920 share (Table 6) & Mostly \\
+Sample selection & Only NYSE-listed firms; unbalanced panel (entry/exit, mergers) & Unclear & Not addressed in our replication & Open \\
+Other (specify) & Anticipation 1914--1920; few clusters (71 railroads, about 20 strongly treated) & Towards zero; SEs too small & Event study; clustered SEs & Partly \\
+\bottomrule
+\end{tabularx}}
+
+\subsection{Reproducibility checklist}
+
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item[$\boxtimes$] A README file describes the folder structure, the software and package versions, and the order in which the scripts are run.
+  \item[$\boxtimes$] One master script runs the whole analysis, starting from the raw data (\texttt{replication.ipynb}).
+  \item[$\boxtimes$] The raw data are not modified; all cleaning is done in code.
+  \item[$\boxtimes$] The code only uses relative file paths.
+  \item[$\boxtimes$] Every table and figure in the report is produced by a script.
+  \item[$\square$] Random seeds are set wherever results depend on simulation or bootstrapping (not applicable: no simulation or bootstrap is used).
+\end{itemize}
+
+\textit{Use of AI tools.} We used an AI assistant (Claude, Anthropic) to help structure the Python code, explain econometric concepts and draft parts of the text, which we then revised. All results are produced by our own code and were checked against the published tables.
+
+% ===========================================================================
+\clearpage
+\section{Additional Results}\label{app:add}
+% ===========================================================================
+\setcounter{table}{0}\renewcommand{\thetable}{B\arabic{table}}
+\setcounter{figure}{0}\renewcommand{\thefigure}{B\arabic{figure}}
+
+\begin{figure}[htbp]
+  \centering
+  \caption{Distribution of the treatment intensity in 1913}
+  \label{fig:hist}
+  \includegraphics[width=0.6\textwidth]{treatment_distribution.png}
+
+  \tablenotes{Share of a railroad's debt issued up to 1913 that was underwritten by banks represented on its board in 1913 (71 railroads).}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tests of the identifying assumption and of linearity (railroads)}
+  \label{tab:tests}
+  \small
+  \input{\tabledir/table_tests.tex}
+
+  \tablenotes{Panel A: joint $F$-tests that the event-study coefficients for 1906--1913 are zero, using the high board underwriting indicator (as in Figure~\ref{fig:main}) or the continuous 1913 share interacted with year dummies; the last row counts the individually significant pre-period coefficients in the share version. Panel B: equation~\eqref{eq:main} estimated on 1905--1913 with a placebo reform in 1910. Panel C: test of the extension in Table~\ref{tab:ext}, panel D, that the effect of the partial group equals the mean share of this group times the effect of the full group. All regressions include firm and year fixed effects and the controls of Table~\ref{tab:main}; standard errors clustered by firm. *** $p<0.01$, ** $p<0.05$, * $p<0.1$.}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Economic magnitude of the main effects}
+  \label{tab:mag}
+  \small
+  \input{\tabledir/table_magnitude.tex}
+
+  \tablenotes{$\theta_1$ from Table~\ref{tab:main}, columns 1--4, multiplied by the mean 1913 share and compared with the mean of each outcome in 1920.}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \caption{Leave-one-railroad-out estimates of $\theta_1$}
+  \label{fig:loo}
+  \includegraphics[width=\textwidth]{ext4_leave_one_out.png}
+
+  \tablenotes{Each dot is the estimate of $\theta_1$ from equation~\eqref{eq:main} with one of the 71 railroads dropped. Blue: $p<0.05$; red: $p\geq0.05$. Solid line: baseline estimate; dashed line: zero.}
+\end{figure}
+
+\end{document}
